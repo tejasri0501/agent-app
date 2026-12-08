@@ -19,6 +19,7 @@ PUBLIC = os.environ.get('PUBLIC', '') == '1' or HOST not in ('127.0.0.1', 'local
 CA = '/etc/ssl/cert.pem'
 CTX = ssl.create_default_context(cafile=CA) if os.path.exists(CA) else ssl.create_default_context()
 SESSION_IDLE = 8 * 3600
+FRAME_ANCESTORS = os.environ.get('FRAME_ANCESTORS', '').strip()
 MAX_VISITORS = 500
 
 
@@ -34,7 +35,7 @@ def _load_config():
     c.setdefault('redirect', env('SF_REDIRECT_URI') or 'https://claude.ai/api/mcp/auth_callback')
     c.setdefault('scope', 'mcp_api custom_permissions refresh_token')
     c['servers'] = json.loads(env('MCP_SERVERS')) if env('MCP_SERVERS') else c.get('servers', [])
-    c.setdefault('samples', {})
+    c['samples'] = json.loads(env('SAMPLES')) if env('SAMPLES') else c.get('samples', {})
     c.setdefault('readerUsername', env('READER_USERNAME') or '')
     extra = [h.strip() for h in (env('ALLOWED_MCP_HOSTS') or '').split(',') if h.strip()]
     c['allowedHosts'] = sorted({urllib.parse.urlparse(s['url']).hostname for s in c['servers']} | {'api.salesforce.com'} | set(extra))
@@ -256,11 +257,17 @@ class H(BaseHTTPRequestHandler):
         self.send_header('Content-Type', ctype)
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
-        self.send_header('X-Frame-Options', 'DENY')
+        if FRAME_ANCESTORS:   # e.g. Hugging Face shows the Space inside huggingface.co
+            self.send_header('Content-Security-Policy', f"frame-ancestors 'self' {FRAME_ANCESTORS}")
+        else:
+            self.send_header('X-Frame-Options', 'DENY')
         self.send_header('Referrer-Policy', 'no-referrer')
         if cookie:
-            secure = '; Secure' if self.headers.get('X-Forwarded-Proto') == 'https' else ''
-            self.send_header('Set-Cookie', f'mcpt={cookie}; Path=/; HttpOnly; SameSite=Lax; Max-Age={SESSION_IDLE}{secure}')
+            if FRAME_ANCESTORS:   # cookie must also work inside the embedding page's iframe
+                attrs = 'SameSite=None; Secure; Partitioned'
+            else:
+                attrs = 'SameSite=Lax' + ('; Secure' if self.headers.get('X-Forwarded-Proto') == 'https' else '')
+            self.send_header('Set-Cookie', f'mcpt={cookie}; Path=/; HttpOnly; {attrs}; Max-Age={SESSION_IDLE}')
         self.end_headers()
         self.wfile.write(data)
 
@@ -268,7 +275,8 @@ class H(BaseHTTPRequestHandler):
         o = self.headers.get('Origin')
         if not o:
             return True
-        return urllib.parse.urlparse(o).netloc == (self.headers.get('X-Forwarded-Host') or self.headers.get('Host'))
+        allowed = {self.headers.get('Host'), self.headers.get('X-Forwarded-Host'), os.environ.get('SPACE_HOST')}
+        return urllib.parse.urlparse(o).netloc in allowed - {None, ''}
 
     def do_GET(self):
         vid, new = self._vid()
