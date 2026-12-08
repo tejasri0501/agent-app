@@ -1,0 +1,14 @@
+{
+  "domain": "https://storm-f3196ad880f736.my.salesforce.com",
+  "clientId": "3MVG9HB6vm3GZZR8cBxvTRP3qVMLgaUeYoqu08GaKopq7YgqeGrl_TozyX1dH2.NrU.2OSvUyTg==",
+  "readerUsername": "mcp.demo@storm-f3196ad880f736.demo",
+  "servers": [
+    {"name": "orders (Salesforce direct)", "url": "https://api.salesforce.com/platform/mcp/v1/d/storm-f3196ad880f736/custom/orders"},
+    {"name": "sobject-reads via Flex Gateway", "url": "https://mule-flex-gateway-3ujrc9.fphfbc.usa-e2.cloudhub.io/salesforce/read/"}
+  ],
+  "samples": {
+    "accountName": "Omega", "accountId": "001Hs00005toBzJIAU", "orderId": "801Hs0000053n9IIAQ",
+    "pricebookId": "01sHs000008za9jIAA", "keyword": "Enterprise", "description": "Updated by MCP tester",
+    "q": "SELECT Id, Name, Industry FROM Account WHERE Name LIKE 'Omega%' LIMIT 5", "sobject-name": "Account", "objects": "Account"
+  }
+}

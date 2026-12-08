@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MCP Tester — Orders · Accounts · Products</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{--bg:#f4f6f9;--card:#fff;--ink:#16202c;--mute:#5b6b7d;--line:#dde3ea;--brand:#0b5cab;--ok:#1b7f3b;--okbg:#e6f4ea;--bad:#b3261e;--badbg:#fdecea;--warn:#8a5a00;--warnbg:#fff4dc}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:#032d60;color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  header h1{font-size:18px;margin:0;font-weight:600}
+  header .sub{opacity:.8;font-size:13px}
+  main{max-width:1280px;margin:0 auto;padding:20px 24px 60px;display:grid;gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .card h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .step{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;font-size:12px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  label{font-size:12px;color:var(--mute);display:block;margin-bottom:4px}
+  input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%;background:#fff;color:var(--ink)}
+  textarea{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+  button{font:inherit;border:1px solid var(--brand);background:var(--brand);color:#fff;border-radius:6px;padding:7px 14px;cursor:pointer;white-space:nowrap}
+  button.ghost{background:#fff;color:var(--brand)}
+  button.small{padding:4px 10px;font-size:12px}
+  button:disabled{opacity:.5;cursor:default}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .persona{border:1px solid var(--line);border-radius:8px;padding:12px}
+  .persona h3{margin:0 0 2px;font-size:15px}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+  .pill.ok{background:var(--okbg);color:var(--ok)} .pill.bad{background:var(--badbg);color:var(--bad)} .pill.warn{background:var(--warnbg);color:var(--warn)} .pill.mute{background:#eef1f5;color:var(--mute)}
+  .mute{color:var(--mute);font-size:12px}
+  .hidden{display:none}
+  .tools{display:grid;grid-template-columns:300px 1fr;gap:16px;min-height:200px}
+  .toollist{border-right:1px solid var(--line);padding-right:12px;display:grid;gap:6px;align-content:start}
+  .tool{border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;background:#fff}
+  .tool:hover{border-color:var(--brand)} .tool.sel{border-color:var(--brand);background:#eef5fc}
+  .tool b{display:block;font-size:13px} .tool span{font-size:12px;color:var(--mute)}
+  .tag{font-size:11px;padding:1px 6px;border-radius:4px;margin-left:6px;vertical-align:1px}
+  .tag.w{background:var(--warnbg);color:var(--warn)} .tag.r{background:#e8f0fb;color:var(--brand)}
+  .fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin:10px 0}
+  .results{display:grid;gap:14px;margin-top:14px}
+  .results.two{grid-template-columns:1fr 1fr}
+  .res{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .res .hd{padding:8px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);background:#fafbfc}
+  .res .bd{padding:10px 12px;overflow:auto;max-height:460px}
+  .res.ok .hd{background:var(--okbg)} .res.bad .hd{background:var(--badbg)}
+  table{border-collapse:collapse;width:100%;font-size:12px}
+  th,td{border-bottom:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
+  th{background:#f6f8fa;font-weight:600;position:sticky;top:0}
+  pre{margin:0;font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-word}
+  details summary{cursor:pointer;color:var(--mute);font-size:12px;margin-top:8px}
+  .err{color:var(--bad);font-weight:600}
+  .log{max-height:220px;overflow:auto;font:12px ui-monospace,Menlo,monospace;background:#0f1720;color:#cfe3ff;border-radius:8px;padding:10px}
+  .log div{white-space:pre-wrap}
+  .seg{display:inline-flex;border:1px solid var(--brand);border-radius:6px;overflow:hidden}
+  .seg button{border:0;border-radius:0;background:#fff;color:var(--brand)}
+  .seg button.on{background:var(--brand);color:#fff}
+  @media (max-width:900px){.grid2,.tools,.results.two{grid-template-columns:1fr}.toollist{border:0;padding:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>MCP Tester</h1>
+  <span class="sub">Salesforce hosted MCP · Orders · Accounts · Products · Admin vs Reader</span>
+</header>
+<main>
+
+  <section class="card">
+    <h2><span class="step">1</span> MCP server</h2>
+    <div class="row">
+      <div style="flex:1;min-width:280px"><label>Server</label><select id="serverSel"></select></div>
+      <div style="flex:2;min-width:320px"><label>Server URL</label><input id="serverUrl"></div>
+    </div>
+    <details><summary>OAuth app settings</summary>
+      <div class="row" style="margin-top:8px">
+        <div style="flex:1;min-width:280px"><label>My Domain</label><input id="domain"></div>
+        <div style="flex:2;min-width:320px"><label>Consumer key (External Client App)</label><input id="clientId"></div>
+        <button class="ghost" id="saveCfg">Save</button>
+      </div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">2</span> Sign in</h2>
+    <div class="grid2" id="personas"></div>
+    <p class="mute" style="margin:10px 0 0">Open the Reader link in an <b>incognito window</b> so your admin session isn't replaced. After approving, Salesforce redirects to a claude.ai page that shows an error — that's expected. Copy the whole address bar URL and paste it here.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">3</span> Tools</h2>
+    <div class="row" style="justify-content:space-between">
+      <div class="row">
+        <span class="mute">Run as</span>
+        <div class="seg" id="runAs">
+          <button data-v="admin" class="on">Admin</button><button data-v="reader">Reader</button><button data-v="both">Both</button>
+        </div>
+      </div>
+      <button id="listBtn">List tools</button>
+    </div>
+    <div class="tools" style="margin-top:14px">
+      <div class="toollist" id="toolList"><span class="mute">Sign in, then click “List tools”.</span></div>
+      <div id="toolPane"><span class="mute">Select a tool.</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Activity</h2>
+    <div class="log" id="log"></div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let STATE = null, TOOLS = [], SEL = null, RUNAS = 'admin';
+let SAMPLE = {effectiveDate:new Date().toISOString().slice(0,10)};
+
+function log(msg, cls){ const d=document.createElement('div'); d.textContent=`${new Date().toLocaleTimeString()}  ${msg}`; if(cls) d.style.color=cls; $('#log').prepend(d); }
+async function api(path, body){ const r = await fetch(path, body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); return r.json(); }
+
+async function refreshState(){
+  STATE = await api('/api/state');
+  SAMPLE = {...STATE.config.samples, ...SAMPLE};
+  const sel = $('#serverSel');
+  if(!sel.options.length){
+    STATE.config.servers.forEach((s,i)=>sel.add(new Option(s.name, s.url)));
+    sel.add(new Option('Custom URL…',''));
+    $('#serverUrl').value = STATE.config.servers[0].url;
+    $('#domain').value = STATE.config.domain; $('#clientId').value = STATE.config.clientId;
+  }
+  renderPersonas();
+}
+function fmtExp(s){ if(s==null) return ''; if(s<=0) return 'expired'; const m=Math.floor(s/60); return m>=60?`${Math.floor(m/60)}h ${m%60}m left`:`${m}m left`; }
+function renderPersonas(){
+  $('#personas').innerHTML = Object.entries(STATE.personas).map(([k,p])=>`
+    <div class="persona" id="p-${k}">
+      <div class="row" style="justify-content:space-between">
+        <div><h3>${esc(p.label)}</h3><div class="mute">Permission set: ${esc(p.desc)}${p.hint?` · ${esc(p.hint)}`:''}</div></div>
+        ${p.connected ? `<span class="pill ${p.expiresIn>0?'ok':'warn'}">● Signed in</span>` : `<span class="pill mute">Not signed in</span>`}
+      </div>
+      ${p.connected ? `<div class="mute" style="margin-top:8px">User Id <b>${esc(p.userId)}</b> · token ${esc(p.format)} · ${fmtExp(p.expiresIn)}<br>scope: ${esc(p.scope)}</div>
+        <div class="row" style="margin-top:10px"><button class="ghost small" data-act="refresh" data-p="${k}">Refresh token</button><button class="ghost small" data-act="logout" data-p="${k}">Sign out</button></div>`
+      : `<div class="row" style="margin-top:10px"><button class="small" data-act="login" data-p="${k}">Get login link</button></div>
+        <div class="hidden" id="paste-${k}" style="margin-top:10px">
+          <div class="mute" id="link-${k}" style="word-break:break-all;margin-bottom:6px"></div>
+          <label>Paste the claude.ai callback URL (or just the code)</label>
+          <div class="row"><input id="cb-${k}" placeholder="https://claude.ai/api/mcp/auth_callback?code=..."><button class="small" data-act="exchange" data-p="${k}">Connect</button></div>
+          <div class="err" id="perr-${k}"></div>
+        </div>`}
+    </div>`).join('');
+}
+
+document.addEventListener('click', async e=>{
+  const b = e.target.closest('button[data-act]'); if(!b) return;
+  const p = b.dataset.p, act = b.dataset.act;
+  if(act==='login'){
+    const {url} = await api('/api/login',{persona:p});
+    $(`#paste-${p}`).classList.remove('hidden');
+    $(`#link-${p}`).innerHTML = `${p==='reader'?'<b>Copy this link into an incognito window:</b><br>':''}<a href="${esc(url)}" target="_blank" rel="noopener">${esc(url.slice(0,110))}…</a> <button class="ghost small" id="copy-${p}">Copy link</button>`;
+    $(`#copy-${p}`).onclick = ()=>{ navigator.clipboard.writeText(url); log(`${p}: login link copied`); };
+    if(p==='admin') window.open(url,'_blank','noopener');
+    log(`${p}: login link generated`);
+  }
+  if(act==='exchange'){
+    b.disabled = true; $(`#perr-${p}`).textContent='';
+    const r = await api('/api/exchange',{persona:p, callback:$(`#cb-${p}`).value});
+    b.disabled = false;
+    if(r.ok){ log(`${p}: signed in as ${r.status.userId}`, '#8ef0a8'); refreshState(); }
+    else { $(`#perr-${p}`).textContent = r.error; log(`${p}: sign-in failed — ${r.error}`, '#ff9b93'); }
+  }
+  if(act==='refresh'){ const r = await api('/api/refresh',{persona:p}); log(`${p}: refresh ${r.ok?'ok':'failed'}`); refreshState(); }
+  if(act==='logout'){ await api('/api/logout',{persona:p}); log(`${p}: signed out`); refreshState(); }
+});
+
+$('#serverSel').onchange = e=>{ $('#serverUrl').value = e.target.value; TOOLS=[]; SEL=null; renderTools(); };
+$('#saveCfg').onclick = async ()=>{ await api('/api/config',{domain:$('#domain').value, clientId:$('#clientId').value}); log('OAuth settings saved'); };
+$('#runAs').onclick = e=>{ const b=e.target.closest('button'); if(!b) return; RUNAS=b.dataset.v; [...$('#runAs').children].forEach(x=>x.classList.toggle('on',x===b)); };
+const personasFor = ()=> RUNAS==='both' ? ['admin','reader'] : [RUNAS];
+
+$('#listBtn').onclick = async ()=>{
+  const url = $('#serverUrl').value.trim();
+  const who = personasFor().find(p=>STATE.personas[p].connected) || Object.keys(STATE.personas).find(p=>STATE.personas[p].connected);
+  if(!who){ log('Sign in first', '#ff9b93'); return; }
+  log(`tools/list on ${url} as ${who}…`);
+  const r = await api('/api/rpc',{persona:who, url, method:'tools/list'});
+  if(!r.ok){ log(`tools/list failed (HTTP ${r.httpStatus}) ${r.error||''} ${r.raw||JSON.stringify(r.response?.error||'')}`, '#ff9b93'); return; }
+  TOOLS = r.response.result.tools || [];
+  log(`server ${r.server?.name||''} v${r.server?.version||''}: ${TOOLS.length} tools (${r.ms} ms)`, '#8ef0a8');
+  SEL = null; renderTools();
+};
+
+const isWrite = t => /create|update|delete|insert|upsert|mutat/i.test(t.name);
+const nice = n => n.replace(/flow_.*$/,'').replace(/platform_sobject.*$/,'').replace(/_/g,' ').trim();
+function schemaFields(t){
+  const props = t.inputSchema?.properties || {};
+  if(props.inputs?.type==='array' && props.inputs.items?.properties) return {wrap:true, props:props.inputs.items.properties, req:props.inputs.items.required||[]};
+  return {wrap:false, props, req:t.inputSchema?.required||[]};
+}
+function renderTools(){
+  $('#toolList').innerHTML = TOOLS.length ? TOOLS.map((t,i)=>`<div class="tool ${SEL===i?'sel':''}" data-i="${i}"><b>${esc(t.title||nice(t.name))}<span class="tag ${isWrite(t)?'w':'r'}">${isWrite(t)?'write':'read'}</span></b><span>${esc((t.description||'').slice(0,90))}</span></div>`).join('') : '<span class="mute">No tools loaded.</span>';
+  document.querySelectorAll('.tool').forEach(el=>el.onclick=()=>{ SEL=+el.dataset.i; renderTools(); renderPane(); });
+  if(SEL==null) $('#toolPane').innerHTML='<span class="mute">Select a tool.</span>';
+}
+function renderPane(){
+  const t = TOOLS[SEL], f = schemaFields(t);
+  $('#toolPane').innerHTML = `
+    <div class="row" style="justify-content:space-between"><div><b style="font-size:15px">${esc(t.title||nice(t.name))}</b> <span class="tag ${isWrite(t)?'w':'r'}">${isWrite(t)?'write':'read'}</span><div class="mute">${esc(t.name)}</div></div>
+      <button id="runBtn">Run as ${RUNAS==='both'?'Admin + Reader':RUNAS==='admin'?'Admin':'Reader'}</button></div>
+    <p class="mute" style="margin:8px 0 0">${esc(t.description||'')}</p>
+    <div class="fields">${Object.entries(f.props).map(([k,s])=>`<div><label>${esc(k)}${f.req.includes(k)?' *':''} <span style="opacity:.7">${esc(s.type||'')}</span></label>
+      <input data-k="${esc(k)}" data-t="${esc(s.type||'string')}" value="${esc(SAMPLE[k]??'')}" placeholder="${esc((s.description||'').replace(/^"|"$/g,''))}"></div>`).join('') || '<span class="mute">No inputs.</span>'}</div>
+    <details><summary>Arguments JSON (sent to tools/call)</summary><pre id="argsPreview"></pre></details>
+    <div id="results"></div>`;
+  const upd = ()=>{ $('#argsPreview').textContent = JSON.stringify(buildArgs(t),null,2); };
+  document.querySelectorAll('#toolPane input').forEach(i=>i.oninput=upd); upd();
+  $('#runBtn').onclick = ()=>runTool(t);
+}
+function buildArgs(t){
+  const f = schemaFields(t), o = {};
+  document.querySelectorAll('#toolPane input[data-k]').forEach(i=>{ if(i.value==='') return; let v=i.value;
+    if(i.dataset.t==='number'||i.dataset.t==='integer') v=Number(v); else if(i.dataset.t==='boolean') v=/^(true|1|yes)$/i.test(v); o[i.dataset.k]=v; });
+  return f.wrap ? {inputs:[o]} : o;
+}
+async function runTool(t){
+  const ps = personasFor(), args = buildArgs(t), url = $('#serverUrl').value.trim();
+  if(isWrite(t) && !confirm(`"${t.title||nice(t.name)}" writes to Salesforce${ps.length>1?' (once per user)':''}. Continue?`)) return;
+  $('#results').className = 'results' + (ps.length>1?' two':'');
+  $('#results').innerHTML = ps.map(p=>`<div class="res" id="r-${p}"><div class="hd"><b>${esc(STATE.personas[p].label)}</b><span class="pill mute">running…</span></div><div class="bd"></div></div>`).join('');
+  await Promise.all(ps.map(async p=>{
+    if(!STATE.personas[p].connected){ paint(p,false,`${STATE.personas[p].label} is not signed in.`,null); return; }
+    const r = await api('/api/rpc',{persona:p, url, method:'tools/call', params:{name:t.name, arguments:args}});
+    const v = interpret(r); paint(p, v.ok, v.summary, v.html, r);
+    log(`${p}: ${t.name} → ${v.ok?'OK':'FAILED'} (HTTP ${r.httpStatus}, ${r.ms??'?'} ms) ${v.ok?'':v.summary}`, v.ok?'#8ef0a8':'#ff9b93');
+  }));
+}
+function interpret(r){
+  if(r.httpStatus!==200) return {ok:false, summary:`HTTP ${r.httpStatus} ${r.error||''}`, html:`<pre>${esc(r.raw||JSON.stringify(r.response,null,2))}</pre>`};
+  const res = r.response?.result;
+  if(r.response?.error) return {ok:false, summary:r.response.error.message||'JSON-RPC error', html:`<pre>${esc(JSON.stringify(r.response.error,null,2))}</pre>`};
+  const text = (res?.content||[]).map(c=>c.text||'').join('\n');
+  let data; try{ data = JSON.parse(text); }catch{ data = null; }
+  if(Array.isArray(data) && data[0] && 'isSuccess' in data[0]){
+    const a = data[0];
+    if(!a.isSuccess){ const msg = (a.errors||[]).map(e=>e.message||JSON.stringify(e)).join('; ') || 'Action failed'; return {ok:false, summary:msg, html:`<div class="err">${esc(msg)}</div>`}; }
+    const out = {...(a.outputValues||{})}; delete out.Flow__InterviewGuid; delete out.Flow__InterviewStatus;
+    return {ok:true, summary:'Success', html:renderOutputs(out)};
+  }
+  if(res?.isError) return {ok:false, summary:text.slice(0,300)||'Tool error', html:`<pre>${esc(text)}</pre>`};
+  if(data && Array.isArray(data.records)) return {ok:true, summary:`${data.totalSize??data.records.length} records`, html:table(data.records)};
+  return {ok:true, summary:'Success', html:`<pre>${esc(data?JSON.stringify(data,null,2):text)}</pre>`};
+}
+function renderOutputs(out){
+  const keys = Object.keys(out); if(!keys.length) return '<span class="mute">No output values.</span>';
+  return keys.map(k=>{ const v = out[k];
+    if(Array.isArray(v)) return `<div style="margin-bottom:10px"><b>${esc(k)}</b> <span class="mute">(${v.length})</span>${v.length?table(v):''}</div>`;
+    if(v && typeof v==='object') return `<div style="margin-bottom:10px"><b>${esc(k)}</b>${table([v])}</div>`;
+    return `<div style="margin-bottom:6px"><b>${esc(k)}</b>: <code>${esc(v)}</code></div>`; }).join('');
+}
+function table(rows){
+  const cols = [...new Set(rows.flatMap(r=>Object.keys(r).filter(k=>k!=='attributes')))];
+  const cell = v => v && typeof v==='object' ? esc(v.Name ?? JSON.stringify(v)) : esc(v);
+  return `<table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td>${cell(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+function paint(p, ok, summary, html, raw){
+  const el = $(`#r-${p}`); el.className = 'res ' + (ok?'ok':'bad');
+  el.querySelector('.hd').innerHTML = `<b>${esc(STATE.personas[p].label)}</b><span class="pill ${ok?'ok':'bad'}">${ok?'✓ ':'✕ '}${esc(summary.slice(0,120))}</span>`;
+  el.querySelector('.bd').innerHTML = (html||'') + (raw?`<details><summary>Raw response</summary><pre>${esc(JSON.stringify(raw.response??raw,null,2))}</pre></details>`:'');
+}
+
+refreshState(); setInterval(refreshState, 60000);
+log('Ready. Sign in as Admin and/or Reader.');
+</script>
+</body>
+</html>

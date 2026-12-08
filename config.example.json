@@ -1,0 +1,11 @@
+{
+  "domain": "https://YOUR-DOMAIN.my.salesforce.com",
+  "clientId": "YOUR_EXTERNAL_CLIENT_APP_CONSUMER_KEY",
+  "readerUsername": "reader.user@yourorg.example",
+  "servers": [
+    {"name": "My custom MCP server", "url": "https://api.salesforce.com/platform/mcp/v1/custom/YOUR-SERVER"}
+  ],
+  "samples": {
+    "accountName": "Acme", "accountId": "001...", "orderId": "801...", "pricebookId": "01s...", "keyword": "Widget"
+  }
+}
